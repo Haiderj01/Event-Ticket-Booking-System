@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+
+# Environment files (never commit secrets)
+server/.env
+client/.env
+.env.*
+!.env.example
+
+# Build output & test artifacts
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Local planning docs 
+/AGENTS.md
+/SPEC.md
+/ARCHITECTURE.md
+/API.md
+/FRONTEND.md
+/TDD_PLAN.md
+/SUBMISSION_CHECKLIST.md
