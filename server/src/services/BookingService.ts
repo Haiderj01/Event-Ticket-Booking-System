@@ -15,7 +15,10 @@ type BookingEvents = Pick<
 
 export interface BookingDependencies {
   events: BookingEvents;
-  bookings: Pick<BookingRepository, 'create'>;
+  bookings: Pick<
+    BookingRepository,
+    'create' | 'findByUser' | 'findById' | 'cancelIfConfirmed'
+  >;
   clock: Clock;
 }
 
@@ -34,6 +37,7 @@ export interface BookingView {
   totalPrice: number;
   bookedAt: Date;
   status: 'confirmed' | 'cancelled';
+  canCancel: boolean;
 }
 
 function roundMoney(value: number): number {
@@ -49,7 +53,11 @@ function invalidTicketCountError(): AppError {
   );
 }
 
-function toView(booking: BookingRecord): BookingView {
+function alreadyCancelledError(): AppError {
+  return new AppError('ALREADY_CANCELLED', 'Booking is already cancelled', 409);
+}
+
+function toView(booking: BookingRecord, now: Date): BookingView {
   return {
     id: booking.id,
     event: booking.eventId,
@@ -59,6 +67,9 @@ function toView(booking: BookingRecord): BookingView {
     totalPrice: booking.totalPrice,
     bookedAt: booking.bookedAt,
     status: booking.status,
+    canCancel:
+      booking.status === 'confirmed' &&
+      booking.eventDateTime.getTime() > now.getTime(),
   };
 }
 
@@ -89,12 +100,59 @@ export class BookingService {
     };
 
     try {
-      return toView(await this.deps.bookings.create(data));
+      return toView(await this.deps.bookings.create(data), now);
     } catch (error) {
       // Compensating action: give the seats back if the booking was not stored.
       await this.deps.events.releaseSeats(eventId, tickets).catch(() => undefined);
       throw error;
     }
+  }
+
+  /** The caller's bookings, newest first, each with a computed `canCancel`. */
+  async listMine(userId: string): Promise<BookingView[]> {
+    const now = this.deps.clock.now();
+    const bookings = await this.deps.bookings.findByUser(userId);
+    return bookings.map((booking) => toView(booking, now));
+  }
+
+  /**
+   * Cancels a booking owned by the caller and returns its seats. The status
+   * flip is a single conditional update, so parallel cancels restore seats once.
+   */
+  async cancel(userId: string, bookingId: string): Promise<BookingView> {
+    const booking = await this.deps.bookings.findById(bookingId);
+
+    if (!booking) {
+      throw new AppError('NOT_FOUND', 'Booking not found', 404);
+    }
+
+    if (booking.userId !== userId) {
+      throw new AppError(
+        'FORBIDDEN',
+        'You do not have permission to cancel this booking',
+        403,
+      );
+    }
+
+    if (booking.status === 'cancelled') {
+      throw alreadyCancelledError();
+    }
+
+    const now = this.deps.clock.now();
+
+    if (booking.eventDateTime.getTime() <= now.getTime()) {
+      throw new AppError('EVENT_STARTED', 'Event has already started', 409);
+    }
+
+    const cancelled = await this.deps.bookings.cancelIfConfirmed(bookingId, now);
+
+    if (!cancelled) {
+      throw alreadyCancelledError();
+    }
+
+    await this.deps.events.releaseSeats(booking.eventId, booking.tickets);
+
+    return toView(cancelled, now);
   }
 
   /** A failed reservation is explained with the most specific 404/409 reason. */

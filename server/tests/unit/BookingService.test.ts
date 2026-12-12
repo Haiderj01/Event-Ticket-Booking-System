@@ -47,7 +47,12 @@ interface Fakes {
     reserveSeats: jest.Mock;
     releaseSeats: jest.Mock;
   };
-  bookings: { create: jest.Mock };
+  bookings: {
+    create: jest.Mock;
+    findByUser: jest.Mock;
+    findById: jest.Mock;
+    cancelIfConfirmed: jest.Mock;
+  };
 }
 
 function buildService(): Fakes {
@@ -56,7 +61,12 @@ function buildService(): Fakes {
     reserveSeats: jest.fn(),
     releaseSeats: jest.fn().mockResolvedValue(undefined),
   };
-  const bookings = { create: jest.fn() };
+  const bookings = {
+    create: jest.fn(),
+    findByUser: jest.fn(),
+    findById: jest.fn(),
+    cancelIfConfirmed: jest.fn(),
+  };
 
   const service = new BookingService({
     events,

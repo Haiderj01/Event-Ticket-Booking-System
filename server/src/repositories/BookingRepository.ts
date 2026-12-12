@@ -30,6 +30,9 @@ export interface CreateBookingInput {
 /** Data-access contract for bookings. */
 export interface BookingRepository {
   create(input: CreateBookingInput): Promise<BookingRecord>;
+  findByUser(userId: string): Promise<BookingRecord[]>;
+  findById(id: string): Promise<BookingRecord | null>;
+  cancelIfConfirmed(id: string, cancelledAt: Date): Promise<BookingRecord | null>;
 }
 
 function toRecord(booking: BookingDocument): BookingRecord {
@@ -62,5 +65,29 @@ export class MongooseBookingRepository implements BookingRepository {
     });
 
     return toRecord(booking);
+  }
+
+  async findByUser(userId: string): Promise<BookingRecord[]> {
+    const bookings = await BookingModel.find({ user: userId }).sort({ bookedAt: -1 });
+    return bookings.map(toRecord);
+  }
+
+  async findById(id: string): Promise<BookingRecord | null> {
+    const booking = await BookingModel.findById(id);
+    return booking ? toRecord(booking) : null;
+  }
+
+  /**
+   * Atomically flips a confirmed booking to cancelled. Returns `null` when the
+   * booking was already cancelled, so two parallel cancels restore seats once.
+   */
+  async cancelIfConfirmed(id: string, cancelledAt: Date): Promise<BookingRecord | null> {
+    const booking = await BookingModel.findOneAndUpdate(
+      { _id: id, status: 'confirmed' },
+      { $set: { status: 'cancelled', cancelledAt } },
+      { new: true },
+    );
+
+    return booking ? toRecord(booking) : null;
   }
 }
