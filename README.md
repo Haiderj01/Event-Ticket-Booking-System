@@ -251,7 +251,3 @@ which keeps business rules unit-testable without a database.
   verified with the real test suite, type-checking and manual API checks. The
   concurrency rules were reviewed and proven by the parallel-booking and
   double-cancel tests rather than assumed.
-
-## Screenshots
-
-_Added after the frontend phase — see `client/` for the implementation._
