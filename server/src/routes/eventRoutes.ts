@@ -5,8 +5,8 @@ import type { EventController } from '../controllers/EventController';
 import { authenticate } from '../middleware/authenticate';
 import { requireRole } from '../middleware/requireRole';
 import { validate } from '../middleware/validate';
+import { validateSeatCount, validateTicketCount } from '../middleware/validateCount';
 import { validateObjectId } from '../middleware/validateObjectId';
-import { validateTicketCount } from '../middleware/validateTicketCount';
 import { createEventSchema, updateEventSchema } from '../validators/event';
 import { searchEventsQuerySchema } from '../validators/search';
 
@@ -30,6 +30,13 @@ export function createEventRouter(
     validateObjectId('id'),
     validateTicketCount,
     bookingController.book,
+  );
+  router.post(
+    '/:id/add-seats',
+    requireRole('admin'),
+    validateObjectId('id'),
+    validateSeatCount,
+    controller.addSeats,
   );
   router.put(
     '/:id',

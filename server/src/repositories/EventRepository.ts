@@ -50,6 +50,7 @@ export interface EventRepository {
   search(filters: EventSearchFilters): Promise<EventRecord[]>;
   reserveSeats(id: string, tickets: number, now: Date): Promise<EventRecord | null>;
   releaseSeats(id: string, tickets: number): Promise<void>;
+  addSeats(id: string, seats: number): Promise<EventRecord | null>;
   update(id: string, changes: UpdateEventInput): Promise<EventRecord | null>;
   delete(id: string): Promise<boolean>;
 }
@@ -149,7 +150,19 @@ export class MongooseEventRepository implements EventRepository {
     await EventModel.updateOne({ _id: id }, { $inc: { seatsAvailable: tickets } });
   }
 
-  async update(id: string, changes: UpdateEventInput): Promise<EventRecord | null> {    const event = await EventModel.findByIdAndUpdate(
+  /** Atomically increases the seat pool (admin action). */
+  async addSeats(id: string, seats: number): Promise<EventRecord | null> {
+    const event = await EventModel.findByIdAndUpdate(
+      id,
+      { $inc: { seatsAvailable: seats } },
+      { new: true },
+    );
+
+    return event ? toRecord(event) : null;
+  }
+
+  async update(id: string, changes: UpdateEventInput): Promise<EventRecord | null> {
+    const event = await EventModel.findByIdAndUpdate(
       id,
       { $set: changes },
       { new: true, runValidators: true },

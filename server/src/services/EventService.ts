@@ -108,6 +108,26 @@ export class EventService {
     }
   }
 
+  /** Admin action: increases the seat pool via a single atomic increment. */
+  async addSeats(id: string, seats: number): Promise<EventView> {
+    if (!Number.isInteger(seats) || seats < 1) {
+      throw new AppError(
+        'INVALID_SEAT_COUNT',
+        'Seats must be a whole number of at least 1',
+        400,
+        [{ path: 'seats', message: 'Seats must be a whole number of at least 1' }],
+      );
+    }
+
+    const event = await this.deps.events.addSeats(id, seats);
+
+    if (!event) {
+      throw notFoundError();
+    }
+
+    return this.present(event);
+  }
+
   /** Adds the server-computed flags the frontend uses for button state. */
   private present(event: EventRecord): EventView {
     return {
