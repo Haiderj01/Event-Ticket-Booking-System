@@ -7,6 +7,7 @@ import type {
 } from '../repositories/UserRepository';
 import type { PasswordHasher } from '../security/password';
 import type { TokenSigner } from '../security/tokens';
+import { isDuplicateKeyError } from '../utils/isDuplicateKeyError';
 
 export interface PublicUser {
   id: string;
@@ -39,15 +40,6 @@ export interface AuthDependencies {
 
 function toPublicUser(user: UserRecord): PublicUser {
   return { id: user.id, name: user.name, email: user.email, role: user.role };
-}
-
-function isDuplicateKeyError(error: unknown): boolean {
-  return (
-    typeof error === 'object' &&
-    error !== null &&
-    'code' in error &&
-    (error as { code?: unknown }).code === 11000
-  );
 }
 
 /** Registration and login rules. Never exposes password hashes. */

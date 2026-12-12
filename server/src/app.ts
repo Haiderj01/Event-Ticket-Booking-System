@@ -4,7 +4,7 @@ import helmet from 'helmet';
 import morgan from 'morgan';
 
 import { errorHandler } from './middleware/errorHandler';
-import { createAuthModule } from './container';
+import { createAuthModule, createEventModule } from './container';
 
 /**
  * Builds the Express application without starting a listener.
@@ -31,6 +31,7 @@ export function createApp(): Express {
   });
 
   app.use('/api/auth', createAuthModule());
+  app.use('/api/events', createEventModule());
 
   app.use(errorHandler);
 
