@@ -1,0 +1,33 @@
+import cors from 'cors';
+import express, { type Express } from 'express';
+import helmet from 'helmet';
+import morgan from 'morgan';
+
+/**
+ * Builds the Express application without starting a listener.
+ * Kept side-effect free so integration tests can import it directly.
+ */
+export function createApp(): Express {
+  const app = express();
+
+  app.use(helmet());
+  app.use(
+    cors({
+      origin: process.env.CLIENT_ORIGIN ?? 'http://localhost:5173',
+      credentials: true,
+    }),
+  );
+  app.use(express.json());
+
+  if (process.env.NODE_ENV !== 'test') {
+    app.use(morgan('dev'));
+  }
+
+  app.get('/api/health', (_req, res) => {
+    res.status(200).json({ status: 'ok' });
+  });
+
+  return app;
+}
+
+export const app = createApp();
