@@ -3,6 +3,8 @@ import express, { type Express } from 'express';
 import helmet from 'helmet';
 import morgan from 'morgan';
 
+import { errorHandler } from './middleware/errorHandler';
+
 /**
  * Builds the Express application without starting a listener.
  * Kept side-effect free so integration tests can import it directly.
@@ -26,6 +28,8 @@ export function createApp(): Express {
   app.get('/api/health', (_req, res) => {
     res.status(200).json({ status: 'ok' });
   });
+
+  app.use(errorHandler);
 
   return app;
 }
