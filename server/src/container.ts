@@ -1,5 +1,7 @@
 import { AuthController } from './controllers/AuthController';
+import { BookingController } from './controllers/BookingController';
 import { EventController } from './controllers/EventController';
+import { MongooseBookingRepository } from './repositories/BookingRepository';
 import { MongooseEventRepository } from './repositories/EventRepository';
 import { MongooseUserRepository } from './repositories/UserRepository';
 import { createAuthRouter } from './routes/authRoutes';
@@ -7,6 +9,7 @@ import { createEventRouter } from './routes/eventRoutes';
 import { bcryptHasher } from './security/password';
 import { jwtTokenSigner } from './security/tokens';
 import { AuthService } from './services/AuthService';
+import { BookingService } from './services/BookingService';
 import { systemClock } from './services/clock';
 import { EventService } from './services/EventService';
 
@@ -23,14 +26,23 @@ export function createAuthModule() {
   return createAuthRouter(authController);
 }
 
-/** Builds the events router with its concrete dependencies. */
+/** Builds the events + booking router with its concrete dependencies. */
 export function createEventModule() {
   const eventRepository = new MongooseEventRepository();
+  const bookingRepository = new MongooseBookingRepository();
+
   const eventService = new EventService({
     events: eventRepository,
     clock: systemClock,
   });
-  const eventController = new EventController(eventService);
+  const bookingService = new BookingService({
+    events: eventRepository,
+    bookings: bookingRepository,
+    clock: systemClock,
+  });
 
-  return createEventRouter(eventController);
+  const eventController = new EventController(eventService);
+  const bookingController = new BookingController(bookingService);
+
+  return createEventRouter(eventController, bookingController);
 }

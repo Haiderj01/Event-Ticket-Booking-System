@@ -48,6 +48,8 @@ export interface EventRepository {
   findById(id: string): Promise<EventRecord | null>;
   listUpcoming(now: Date): Promise<EventRecord[]>;
   search(filters: EventSearchFilters): Promise<EventRecord[]>;
+  reserveSeats(id: string, tickets: number, now: Date): Promise<EventRecord | null>;
+  releaseSeats(id: string, tickets: number): Promise<void>;
   update(id: string, changes: UpdateEventInput): Promise<EventRecord | null>;
   delete(id: string): Promise<boolean>;
 }
@@ -120,8 +122,34 @@ export class MongooseEventRepository implements EventRepository {
     return events.map(toRecord);
   }
 
-  async update(id: string, changes: UpdateEventInput): Promise<EventRecord | null> {
-    const event = await EventModel.findByIdAndUpdate(
+  /**
+   * Atomically reserves seats only when the event is still upcoming and has
+   * enough seats. A single conditional update avoids overselling.
+   */
+  async reserveSeats(
+    id: string,
+    tickets: number,
+    now: Date,
+  ): Promise<EventRecord | null> {
+    const event = await EventModel.findOneAndUpdate(
+      {
+        _id: id,
+        dateTime: { $gt: now },
+        seatsAvailable: { $gte: tickets },
+      },
+      { $inc: { seatsAvailable: -tickets } },
+      { new: true },
+    );
+
+    return event ? toRecord(event) : null;
+  }
+
+  /** Returns previously reserved seats (compensation or cancellation). */
+  async releaseSeats(id: string, tickets: number): Promise<void> {
+    await EventModel.updateOne({ _id: id }, { $inc: { seatsAvailable: tickets } });
+  }
+
+  async update(id: string, changes: UpdateEventInput): Promise<EventRecord | null> {    const event = await EventModel.findByIdAndUpdate(
       id,
       { $set: changes },
       { new: true, runValidators: true },
