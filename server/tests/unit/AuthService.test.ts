@@ -17,7 +17,6 @@ function makeUser(overrides: Partial<UserRecord> = {}): UserRecord {
 function buildService() {
   const users = {
     findByEmail: jest.fn(),
-    findById: jest.fn(),
     create: jest.fn(),
     updateRole: jest.fn(),
   };

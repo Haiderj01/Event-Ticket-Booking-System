@@ -42,6 +42,10 @@ function toPublicUser(user: UserRecord): PublicUser {
   return { id: user.id, name: user.name, email: user.email, role: user.role };
 }
 
+function emailTakenError(): AppError {
+  return new AppError('EMAIL_TAKEN', 'Email is already registered', 409);
+}
+
 /** Registration and login rules. Never exposes password hashes. */
 export class AuthService {
   constructor(private readonly deps: AuthDependencies) {}
@@ -54,7 +58,7 @@ export class AuthService {
     const email = input.email.trim().toLowerCase();
 
     if (await this.deps.users.findByEmail(email)) {
-      throw new AppError('EMAIL_TAKEN', 'Email is already registered', 409);
+      throw emailTakenError();
     }
 
     const passwordHash = await this.deps.hasher.hash(input.password);
@@ -70,7 +74,7 @@ export class AuthService {
       return { user: toPublicUser(user), token: this.issueToken(user) };
     } catch (error) {
       if (isDuplicateKeyError(error)) {
-        throw new AppError('EMAIL_TAKEN', 'Email is already registered', 409);
+        throw emailTakenError();
       }
       throw error;
     }

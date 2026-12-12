@@ -14,7 +14,7 @@ export interface EventView extends EventRecord {
   started: boolean;
 }
 
-/** AND-combined search filters; every field is optional. */
+/** Dependencies for {@link EventService}. */
 export interface EventServiceDependencies {
   events: EventRepository;
   clock: Clock;
@@ -40,6 +40,7 @@ function notFoundError(): AppError {
 export class EventService {
   constructor(private readonly deps: EventServiceDependencies) {}
 
+  /** Creates an event, normalising the code and rejecting duplicates. */
   async create(input: CreateEventInput): Promise<EventView> {
     const code = normaliseCode(input.code);
 
@@ -70,6 +71,7 @@ export class EventService {
     return events.map((event) => this.present(event));
   }
 
+  /** Applies a partial admin edit, keeping event codes unique. */
   async update(id: string, input: UpdateEventInput): Promise<EventView> {
     if (!(await this.deps.events.findById(id))) {
       throw notFoundError();
@@ -102,6 +104,7 @@ export class EventService {
     }
   }
 
+  /** Deletes an event, returning 404 semantics when it does not exist. */
   async remove(id: string): Promise<void> {
     if (!(await this.deps.events.delete(id))) {
       throw notFoundError();

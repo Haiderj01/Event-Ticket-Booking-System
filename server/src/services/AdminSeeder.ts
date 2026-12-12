@@ -14,6 +14,10 @@ export interface SeedResult {
 export class AdminSeeder {
   constructor(private readonly deps: AdminSeederDependencies) {}
 
+  /**
+   * Ensures an admin account exists for the given email. Existing accounts
+   * are promoted in place when needed, so re-running the seed is safe.
+   */
   async ensureAdmin(email: string, password: string): Promise<SeedResult> {
     const normalisedEmail = email.trim().toLowerCase();
     const existing = await this.deps.users.findByEmail(normalisedEmail);

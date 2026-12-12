@@ -57,6 +57,14 @@ function alreadyCancelledError(): AppError {
   return new AppError('ALREADY_CANCELLED', 'Booking is already cancelled', 409);
 }
 
+function eventStartedError(): AppError {
+  return new AppError('EVENT_STARTED', 'Event has already started', 409);
+}
+
+function bookingNotFoundError(): AppError {
+  return new AppError('NOT_FOUND', 'Booking not found', 404);
+}
+
 function toView(booking: BookingRecord, now: Date): BookingView {
   return {
     id: booking.id,
@@ -77,6 +85,7 @@ function toView(booking: BookingRecord, now: Date): BookingView {
 export class BookingService {
   constructor(private readonly deps: BookingDependencies) {}
 
+  /** Reserves seats atomically and stores the price at booking time. */
   async book({ userId, eventId, tickets }: BookInput): Promise<BookingView> {
     if (!Number.isInteger(tickets) || tickets < 1) {
       throw invalidTicketCountError();
@@ -123,7 +132,7 @@ export class BookingService {
     const booking = await this.deps.bookings.findById(bookingId);
 
     if (!booking) {
-      throw new AppError('NOT_FOUND', 'Booking not found', 404);
+      throw bookingNotFoundError();
     }
 
     if (booking.userId !== userId) {
@@ -141,7 +150,7 @@ export class BookingService {
     const now = this.deps.clock.now();
 
     if (booking.eventDateTime.getTime() <= now.getTime()) {
-      throw new AppError('EVENT_STARTED', 'Event has already started', 409);
+      throw eventStartedError();
     }
 
     const cancelled = await this.deps.bookings.cancelIfConfirmed(bookingId, now);
@@ -164,7 +173,7 @@ export class BookingService {
     }
 
     if (event.dateTime.getTime() <= now.getTime()) {
-      return new AppError('EVENT_STARTED', 'Event has already started', 409);
+      return eventStartedError();
     }
 
     return new AppError('INSUFFICIENT_SEATS', 'Not enough seats available', 409);

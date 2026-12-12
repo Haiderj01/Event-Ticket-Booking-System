@@ -22,7 +22,6 @@ export interface CreateUserInput {
 /** Data-access contract used by services (dependency inversion). */
 export interface UserRepository {
   findByEmail(email: string): Promise<UserRecord | null>;
-  findById(id: string): Promise<UserRecord | null>;
   create(input: CreateUserInput): Promise<UserRecord>;
   updateRole(id: string, role: Role): Promise<void>;
 }
@@ -41,11 +40,6 @@ function toRecord(user: UserDocument): UserRecord {
 export class MongooseUserRepository implements UserRepository {
   async findByEmail(email: string): Promise<UserRecord | null> {
     const user = await UserModel.findOne({ email: email.toLowerCase() });
-    return user ? toRecord(user) : null;
-  }
-
-  async findById(id: string): Promise<UserRecord | null> {
-    const user = await UserModel.findById(id);
     return user ? toRecord(user) : null;
   }
 
