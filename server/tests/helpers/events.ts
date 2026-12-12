@@ -5,8 +5,11 @@ const TEST_SECRET = 'test-only-secret';
 const TEST_USER_ID = '507f1f77bcf86cd799439011';
 
 /** Builds an Authorization header without hitting the auth endpoints. */
-export function bearerFor(role: 'user' | 'admin'): string {
-  const token = jwt.sign({ sub: TEST_USER_ID, role }, TEST_SECRET);
+export function bearerFor(
+  role: 'user' | 'admin',
+  userId: string = TEST_USER_ID,
+): string {
+  const token = jwt.sign({ sub: userId, role }, TEST_SECRET);
   return `Bearer ${token}`;
 }
 
