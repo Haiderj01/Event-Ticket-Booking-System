@@ -4,6 +4,7 @@ import helmet from 'helmet';
 import morgan from 'morgan';
 
 import { errorHandler } from './middleware/errorHandler';
+import { createAuthModule } from './container';
 
 /**
  * Builds the Express application without starting a listener.
@@ -28,6 +29,8 @@ export function createApp(): Express {
   app.get('/api/health', (_req, res) => {
     res.status(200).json({ status: 'ok' });
   });
+
+  app.use('/api/auth', createAuthModule());
 
   app.use(errorHandler);
 
