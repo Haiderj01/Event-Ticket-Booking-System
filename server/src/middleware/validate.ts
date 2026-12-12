@@ -35,8 +35,11 @@ export function validate(
       return;
     }
 
-    // Express 5 exposes req.query as a getter, so only body/params are replaced.
-    if (source !== 'query') {
+    // Express 5 exposes req.query as a getter, so parsed query data is
+    // exposed separately instead of being written back.
+    if (source === 'query') {
+      req.validatedQuery = result.data;
+    } else {
       req[source] = result.data;
     }
 

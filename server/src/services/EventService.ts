@@ -3,6 +3,7 @@ import type {
   CreateEventInput,
   EventRecord,
   EventRepository,
+  EventSearchFilters,
   UpdateEventInput,
 } from '../repositories/EventRepository';
 import { isDuplicateKeyError } from '../utils/isDuplicateKeyError';
@@ -13,6 +14,7 @@ export interface EventView extends EventRecord {
   started: boolean;
 }
 
+/** AND-combined search filters; every field is optional. */
 export interface EventServiceDependencies {
   events: EventRepository;
   clock: Clock;
@@ -59,6 +61,12 @@ export class EventService {
   /** Upcoming events only, ascending by start time. */
   async listUpcoming(): Promise<EventView[]> {
     const events = await this.deps.events.listUpcoming(this.deps.clock.now());
+    return events.map((event) => this.present(event));
+  }
+
+  /** Filtered search; not restricted to upcoming events. */
+  async search(filters: EventSearchFilters): Promise<EventView[]> {
+    const events = await this.deps.events.search(filters);
     return events.map((event) => this.present(event));
   }
 

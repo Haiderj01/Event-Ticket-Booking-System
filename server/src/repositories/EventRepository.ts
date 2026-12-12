@@ -1,5 +1,6 @@
 import type { EventDocument } from '../models/Event';
 import { EventModel } from '../models/Event';
+import { escapeRegex } from '../utils/escapeRegex';
 
 export type EventCategory = 'concert' | 'conference' | 'sports' | 'theatre';
 
@@ -29,12 +30,24 @@ export interface CreateEventInput {
 
 export type UpdateEventInput = Partial<CreateEventInput>;
 
+/** AND-combined search filters; every field is optional. */
+export interface EventSearchFilters {
+  q?: string;
+  venue?: string;
+  category?: EventCategory;
+  dateFrom?: Date;
+  dateTo?: Date;
+  minPrice?: number;
+  maxPrice?: number;
+}
+
 /** Data-access contract for events. */
 export interface EventRepository {
   create(input: CreateEventInput): Promise<EventRecord>;
   findByCode(code: string): Promise<EventRecord | null>;
   findById(id: string): Promise<EventRecord | null>;
   listUpcoming(now: Date): Promise<EventRecord[]>;
+  search(filters: EventSearchFilters): Promise<EventRecord[]>;
   update(id: string, changes: UpdateEventInput): Promise<EventRecord | null>;
   delete(id: string): Promise<boolean>;
 }
@@ -75,6 +88,35 @@ export class MongooseEventRepository implements EventRepository {
     const events = await EventModel.find({ dateTime: { $gt: now } }).sort({
       dateTime: 1,
     });
+    return events.map(toRecord);
+  }
+
+  async search(filters: EventSearchFilters): Promise<EventRecord[]> {
+    const query: Record<string, unknown> = {};
+
+    if (filters.q) {
+      query.name = { $regex: escapeRegex(filters.q), $options: 'i' };
+    }
+
+    if (filters.venue) {
+      query.venue = { $regex: escapeRegex(filters.venue), $options: 'i' };
+    }
+
+    if (filters.category) {
+      query.category = filters.category;
+    }
+
+    const dateTime: Record<string, Date> = {};
+    if (filters.dateFrom) dateTime.$gte = filters.dateFrom;
+    if (filters.dateTo) dateTime.$lte = filters.dateTo;
+    if (Object.keys(dateTime).length > 0) query.dateTime = dateTime;
+
+    const price: Record<string, number> = {};
+    if (filters.minPrice !== undefined) price.$gte = filters.minPrice;
+    if (filters.maxPrice !== undefined) price.$lte = filters.maxPrice;
+    if (Object.keys(price).length > 0) query.price = price;
+
+    const events = await EventModel.find(query).sort({ dateTime: 1 });
     return events.map(toRecord);
   }
 

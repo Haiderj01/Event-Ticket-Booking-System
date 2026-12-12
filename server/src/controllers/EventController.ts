@@ -2,6 +2,7 @@ import type { Request, Response } from 'express';
 
 import type { CreateEventInput, UpdateEventInput } from '../repositories/EventRepository';
 import type { EventService } from '../services/EventService';
+import type { SearchEventsQuery } from '../validators/search';
 
 interface EventIdParams {
   id: string;
@@ -18,6 +19,12 @@ export class EventController {
 
   list = async (_req: Request, res: Response): Promise<void> => {
     const events = await this.eventService.listUpcoming();
+    res.status(200).json({ events });
+  };
+
+  search = async (req: Request, res: Response): Promise<void> => {
+    const filters = req.validatedQuery as SearchEventsQuery;
+    const events = await this.eventService.search(filters);
     res.status(200).json({ events });
   };
 

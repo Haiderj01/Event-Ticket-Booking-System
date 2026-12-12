@@ -9,6 +9,8 @@ declare global {
         id: string;
         role: Role;
       };
+      /** Parsed query data from the zod `validate` middleware. */
+      validatedQuery?: unknown;
     }
   }
 }
