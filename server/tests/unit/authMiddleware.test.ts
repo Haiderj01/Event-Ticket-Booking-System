@@ -23,6 +23,9 @@ function buildApp(): Express {
   app.get('/admin-only', authenticate, requireRole('admin'), (_req, res) => {
     res.status(200).json({ ok: true });
   });
+  app.get('/role-only', requireRole('admin'), (_req, res) => {
+    res.status(200).json({ ok: true });
+  });
   app.use(errorHandler);
   return app;
 }
@@ -61,6 +64,17 @@ describe('authenticate middleware', () => {
     expect(response.status).toBe(200);
     expect(response.body.user).toEqual({ id: USER_ID, role: 'user' });
   });
+
+  it('rejects a token with an unknown role claim', async () => {
+    const forged = jwt.sign({ sub: USER_ID, role: 'root' }, TEST_SECRET);
+
+    const response = await request(buildApp())
+      .get('/protected')
+      .set('Authorization', `Bearer ${forged}`);
+
+    expect(response.status).toBe(401);
+    expect(response.body.error.code).toBe('UNAUTHENTICATED');
+  });
 });
 
 describe('requireRole middleware', () => {
@@ -80,5 +94,12 @@ describe('requireRole middleware', () => {
 
     expect(response.status).toBe(200);
     expect(response.body).toEqual({ ok: true });
+  });
+
+  it('rejects a request where authenticate did not run', async () => {
+    const response = await request(buildApp()).get('/role-only');
+
+    expect(response.status).toBe(401);
+    expect(response.body.error.code).toBe('UNAUTHENTICATED');
   });
 });
