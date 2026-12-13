@@ -18,6 +18,20 @@ the smallest implementation that made it pass.
 - **Cancellation** — owner-only, atomic status flip, seats restored exactly once.
 - **Admin tools** — add seats to an event, edit or delete events.
 
+## Screenshots
+
+| Login | Dashboard |
+|---|---|
+| ![Login page](docs/screenshots/01-login.jpg) | ![Upcoming events dashboard](docs/screenshots/02-dashboard.jpg) |
+
+| Search and filters | Booking modal |
+|---|---|
+| ![Filtered event search](docs/screenshots/03-search.jpg) | ![Ticket quantity and live total](docs/screenshots/04-book-modal.jpg) |
+
+| My bookings | Admin panel |
+|---|---|
+| ![Bookings with cancel actions](docs/screenshots/05-my-bookings.jpg) | ![Admin event table](docs/screenshots/06-admin.jpg) |
+
 ## Tech stack
 
 | Layer | Choice |
@@ -33,6 +47,8 @@ the smallest implementation that made it pass.
 ## Project structure
 
 ```
+prompts/              # raw OpenCode session export (redacted via --sanitize)
+docs/screenshots/     # screenshots used by the table above
 server/
   src/
     app.ts            # Express app (no listen) — reused by Supertest
@@ -50,7 +66,15 @@ server/
   tests/
     unit/             # services with fake repositories
     integration/      # Supertest against a real app + in-memory MongoDB
-client/               # React app (see client/src)
+client/
+  src/
+    api/              # axios client + one module per resource
+    auth/             # session storage + 401 event bus
+    context/          # AuthProvider / useAuth
+    components/       # Navbar, cards, modals, toast, guards' UI pieces
+    pages/            # Login, Register, Dashboard, My Bookings, Admin
+    routes/           # ProtectedRoute, AdminRoute
+    test/             # shared factories
 ```
 
 ## Local setup
@@ -111,13 +135,17 @@ npm test               # Jest + Supertest, 20 suites / 126 tests
 npm run test:coverage  # same run with a coverage report in server/coverage
 
 cd ../client
-npm test               # Vitest + React Testing Library
+npm test               # Vitest + RTL, 17 files / 66 tests
 ```
 
 The backend tests use `mongodb-memory-server`, so no database or `.env` is needed.
-The first run downloads a MongoDB binary for the current OS.
+The first run downloads a MongoDB binary for the current OS. The frontend tests run in
+jsdom; the suite installs an in-memory `localStorage` when Node's global shadows
+jsdom's implementation.
 
-### Latest backend test report
+### Latest test reports
+
+Backend:
 
 ```
 Test Suites: 20 passed, 20 total
@@ -130,6 +158,13 @@ Lines        : 99.34% ( 455/458 )
 
 services/   : 99.21% statements, 97.36% branches, 100% lines
 middleware/ : 100% statements, branches, functions and lines
+```
+
+Frontend:
+
+```
+Test Files  17 passed (17)
+Tests       66 passed (66)
 ```
 
 ## API summary
@@ -240,14 +275,28 @@ which keeps business rules unit-testable without a database.
 
 ## My AI Usage
 
-- **Tool:** opencode (coding agent) with the Big Pickle model.
-- **How it was used:** scaffolding the monorepo, writing failing tests first, then the
-  smallest implementation to make them pass, refactoring, and drafting this README.
-  Architecture and API contracts came from the assessment documents; the agent worked
-  one TDD phase at a time with human approval between phases.
+- **Tool:** opencode (coding agent, desktop app) with the Big Pickle model.
+- **How it was used:**
+  - **Backend** — scaffolding the monorepo, writing failing Jest/Supertest tests first,
+    then the smallest implementation to make them pass, refactoring, and updating tests
+    for branch coverage. The agent worked one TDD phase at a time with human approval
+    between phases.
+  - **Frontend** — the same red/green loop for React: Vitest/RTL tests for auth storage,
+    route guards, cards, filters, modals and pages first, then the components. It also
+    produced the Tailwind styling from `FRONTEND.md` and wired the API modules.
+  - **Docs** — drafting this README, the API summary and the design-decision notes.
+  - **Screenshots** — the in-app browser drove the running app to capture the images above.
+- **Prompt history:** the full raw session is exported in
+  [`prompts/opencode-session-2026-12-13.json`](prompts/opencode-session-2026-12-13.json)
+  using `opencode session export --sanitize`. It is unedited apart from the tool's own
+  sanitizer and the redaction of one local file path.
 - **Reflection:** AI made the red/green loop fast and kept error handling and tests
   consistent across features. It still needed review: for behaviour not covered by a
   test it can produce plausible code rather than correct code, so every phase was
-  verified with the real test suite, type-checking and manual API checks. The
-  concurrency rules were reviewed and proven by the parallel-booking and
-  double-cancel tests rather than assumed.
+  verified with the real test suite, type-checking (and a production build for the
+  client) and manual checks against the running app. The concurrency rules were
+  reviewed and proven by the parallel-booking and double-cancel tests rather than
+  assumed. Two examples where review mattered: the agent accidentally overwrote an
+  existing validator test (restored, then extended), and browser form validation in
+  jsdom silently blocked a submit until the forms were switched to explicit
+  `noValidate` handling.
