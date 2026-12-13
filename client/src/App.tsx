@@ -1,10 +1,40 @@
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+
+import { AppLayout } from './components/AppLayout';
+import { ToastProvider } from './components/Toast';
+import { AuthProvider } from './context/AuthContext';
+import { AdminPage } from './pages/AdminPage';
+import { BookingsPage } from './pages/BookingsPage';
+import { DashboardPage } from './pages/DashboardPage';
+import { LoginPage } from './pages/LoginPage';
+import { RegisterPage } from './pages/RegisterPage';
+import { AdminRoute } from './routes/AdminRoute';
+import { ProtectedRoute } from './routes/ProtectedRoute';
+
 export default function App() {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-3 bg-slate-950 text-slate-100">
-      <h1 className="bg-gradient-to-r from-indigo-400 to-fuchsia-400 bg-clip-text text-3xl font-bold text-transparent">
-        Event Ticket Booking System
-      </h1>
-      <p className="text-sm text-slate-400">Frontend scaffold ready — UI arrives in Phase 9.</p>
-    </main>
+    <BrowserRouter>
+      <AuthProvider>
+        <ToastProvider>
+          <Routes>
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
+
+            <Route element={<ProtectedRoute />}>
+              <Route element={<AppLayout />}>
+                <Route path="/" element={<DashboardPage />} />
+                <Route path="/bookings" element={<BookingsPage />} />
+
+                <Route element={<AdminRoute />}>
+                  <Route path="/admin" element={<AdminPage />} />
+                </Route>
+              </Route>
+            </Route>
+
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </ToastProvider>
+      </AuthProvider>
+    </BrowserRouter>
   );
 }
